@@ -122,6 +122,16 @@ defmodule AshSql.Expr do
     {other, acc}
   end
 
+  # An input given when the statement runs: a parameter Ecto plans without its value.
+  defp default_dynamic_expr(_query, %Ash.Expr.Hole{input: input}, bindings, _, acc, type) do
+    param = %Ecto.Query.Param{name: input}
+
+    case type && parameterized_type(bindings.sql_behaviour, type, [], :expr) do
+      nil -> {Ecto.Query.dynamic(^param), acc}
+      type -> {bindings.sql_behaviour.type_expr(param, type), acc}
+    end
+  end
+
   defp default_dynamic_expr(query, %Not{expression: expression}, bindings, embedded?, acc, _type) do
     {new_expression, acc} =
       do_dynamic_expr(
